@@ -1,0 +1,45 @@
+#cloud-config
+# First-boot configuration for the "domainzero-veteran-breachlog" CTF
+# VM (Domain Zero Directory series). Native build -- no Docker,
+# matching the Dockerfile's own package list exactly (real Samba AD
+# DC + krb5-user for the real Kerberoasting exploit path). This file
+# only establishes accounts, packages, and SSH policy;
+# vm/scripts/remote-provision.sh (run over SSH) deploys the actual
+# challenge, including the real `samba-tool domain provision`.
+#
+# Uses the same shared Ubuntu 24.04 cloud image every other box in
+# this series uses (the Docker build's own Ubuntu 22.04 base was an
+# arbitrary choice, not a hard Samba/Kerberos requirement).
+
+hostname: dz-veteran-breachlog
+manage_etc_hosts: true
+
+users:
+  - name: ctfbuilder
+    gecos: "CTF build/maintenance account (instructor-only, key-based)"
+    groups: [sudo]
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMcNSKSPjKGzrITQR6eGrVQEbZU+jUk+tQRx5tSsOdVT ctf-instructor-build-key"
+
+chpasswd:
+  expire: false
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+package_upgrade: false
+packages:
+  - samba
+  - samba-dsdb-modules
+  - samba-vfs-modules
+  - winbind
+  - krb5-user
+  - ldap-utils
+  - python3
+
+runcmd:
+  - [bash, -c, "echo 'cloud-init base config applied' > /var/log/ctf-cloudinit.log"]
